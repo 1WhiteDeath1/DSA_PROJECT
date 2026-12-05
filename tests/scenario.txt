@@ -1,0 +1,66 @@
+# Start in a fresh engine. Failed commands below exercise atomic refusal.
+check on
+mkdir food
+cd food
+new recipes.txt
+open recipes.txt
+as alice add "Pancakes need eggs and flour."
+as bob add "Serve with honey."
+as alice add "Cook five minutes per side."
+save
+fork recipes.txt vegan.txt
+open vegan.txt
+as carol edit 2 "Serve with maple syrup."
+as carol insert 4 "Top with berries."
+save
+open recipes.txt
+as alice add "Best served warm."
+save
+common recipes.txt vegan.txt
+view c2
+view c3
+log
+authors
+search honey
+search pan*
+similar 3 0
+block spam
+as bob add "SPAM-free [[market.txt]] {{embed:vegan.txt}}"
+show
+search spam
+save
+search spam
+broken
+new market.txt
+open market.txt
+backlinks
+open vegan.txt
+as bob embed recipes.txt
+as bob add "{{embed:recipes.txt}}"
+save
+discard
+open recipes.txt
+related 2
+as bob delete 1
+search pan*
+discard
+star vegan.txt
+ls ext desc
+props recipes.txt
+rm market.txt
+broken
+restore 1
+broken
+rm market.txt
+bin
+emptybin
+orphans
+blocked
+unblock SPAM
+fptest bloom 320 7 64
+fptest bloom 640 7 64
+fptest bloom 1280 7 64
+fptest counting 16 3 100
+merge vegan.txt into recipes.txt
+check off
+exit
