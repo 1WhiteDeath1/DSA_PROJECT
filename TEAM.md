@@ -2,27 +2,27 @@
 
 The code is divided into three parts by rubric section, so each teammate owns whole rubric rows and can explain them in a viva. Files stay where they are, so the build command is unchanged.
 
-| | Fahad: Foundations, Console and Testing | Hassan: Explorer, Text and History | Mudassir: Search, Graphs and Filters |
+| | Mudassir: Foundations, Console and Testing | Hassan: Explorer, Text and History | Fahad: Search, Graphs and Filters |
 |---|---|---|---|
 | Rubric rows | 1–14, 52–54 | 15–31 (and 32–36 if merge is built) | 37–51 |
 | Code marks | 46 | 62 | 56 |
 | Report rows | 55, 64, 65 (9 marks) | 56, 61, 62 (8 marks) | 57–60, 63 (13 marks) |
 | Approx. lines | ~1,450 | ~1,100 | ~950 |
 
-Fahad has the most lines, but most of them are simple containers and plumbing. Hassan has the hardest algorithms (AVL tree and commit DAG).
+Mudassir has the most lines, but most of them are simple containers and plumbing. Hassan has the hardest algorithms (AVL tree and commit DAG).
 
 ---
 
-## Fahad: Foundations, Console and Testing
+## Mudassir: Foundations, Console and Testing
 
 **Rubric:** Build and Code Quality (1–4), Foundations (5–10), Console, Input Checks and Output (11–14), Testing Tools (52–54).
 
 | File | What it contains |
 |---|---|
 | `core.hpp` | Dynamic array, ring queue, stack, chained hash map and set, integer and FNV-1a hashes, stable merge sort, name and token validation |
-| `engine.hpp` | The `Engine` class declaration that ties every part together. Fahad keeps it compiling, and the others add their declarations here. |
+| `engine.hpp` | The `Engine` class declaration that ties every part together. Mudassir keeps it compiling, and the others add their declarations here. |
 | `main.cpp` | Program entry, script mode from argv, shutdown |
-| `console.cpp` | `dispatch`, `execute`, `script`, `finish`, `summary`: command table, argument parsing, quoting, usage errors, tick counting, the `run` command. Also the small `backlinks`, `broken`, `orphans` and `blocked` printers (Mudassir should know these too). |
+| `console.cpp` | `dispatch`, `execute`, `script`, `finish`, `summary`: command table, argument parsing, quoting, usage errors, tick counting, the `run` command. Also the small `backlinks`, `broken`, `orphans` and `blocked` printers (Fahad should know these too). |
 | `allocation.cpp` | Global `operator new` and `operator delete` replacements and the leak report |
 | `check.cpp` | `check`: the invariant checker, which rebuilds data from saved text and compares it with every structure |
 | `fuzz.cpp` | `fuzz`, `generated`: seeded random command generator and replay file |
@@ -46,7 +46,7 @@ Fahad has the most lines, but most of them are simple containers and plumbing. H
 
 ---
 
-## Mudassir: Search, Link Graph, Similarity and Blocklist
+## Fahad: Search, Link Graph, Similarity and Blocklist
 
 **Rubric:** Search (37–41), Link Graph and Embeds (42–45), Similarity Checker (46–48), Blocklist (49–51).
 
@@ -64,7 +64,7 @@ Fahad has the most lines, but most of them are simple containers and plumbing. H
 
 These are the places where one member's code calls another's. Both owners should understand the hand-off.
 
-- **`save` (Hassan) → index and graphs (Mudassir):** `save` in `editor.cpp` calls `indexOp`, updates commit Bloom filters and re-checks embed edges.
-- **`fork`, `rm`, `restore`, `emptybin` (Hassan) → Mudassir:** these copy, hide or purge postings and re-resolve links.
-- **Everything → `core.hpp` (Fahad):** every structure is built on `Array`, `Queue`, `Stack`, `Map` and `stableSort`.
-- **`check.cpp` (Fahad):** checks invariants for all three parts, so Hassan and Mudassir should tell Fahad when a structure changes.
+- **`save` (Hassan) → index and graphs (Fahad):** `save` in `editor.cpp` calls `indexOp`, updates commit Bloom filters and re-checks embed edges.
+- **`fork`, `rm`, `restore`, `emptybin` (Hassan) → Fahad:** these copy, hide or purge postings and re-resolve links.
+- **Everything → `core.hpp` (Mudassir):** every structure is built on `Array`, `Queue`, `Stack`, `Map` and `stableSort`.
+- **`check.cpp` (Mudassir):** checks invariants for all three parts, so Hassan and Fahad should tell Mudassir when a structure changes.
