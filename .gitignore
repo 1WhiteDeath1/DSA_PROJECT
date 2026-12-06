@@ -1,0 +1,8 @@
+.vs/
+build/
+*.user
+*.exe
+*.obj
+*.pdb
+*.ilk
+fuzz_*.txt
