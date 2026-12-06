@@ -6,7 +6,9 @@ The assignment requires submitted code to be written and understood by the stude
 
 ## Build and run on Windows
 
-Open **Developer PowerShell for Visual Studio** in the extracted folder that contains `main.cpp`. Compile all eight top-level source files together.
+Open **PaperTrail.vcxproj** in Microsoft Visual Studio and press **Ctrl + F5**. The project lists only the application sources.
+
+To compile from the command line, open **Developer PowerShell for Visual Studio** in the extracted folder that contains `main.cpp`. Compile all eight top-level source files together.
 
 ```powershell
 cl /nologo /std:c++14 /EHsc /W4 /WX /O2 /utf-8 *.cpp /Fe:papertrail.exe
