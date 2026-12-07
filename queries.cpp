@@ -72,7 +72,7 @@ void Engine::search(string term) {
             continue;
         }
         Posting p = gathered[i];
-        auto hit = byFile.find(p.file);
+        Entry **hit = byFile.find(p.file);
         if (!hit || !passed[(*hit)->doc->slot]) {
             continue;
         }
@@ -119,7 +119,7 @@ void Engine::related(int hops) {
         if (v.distance >= hops) {
             continue;
         }
-        auto &list = links.out[v.at];
+        Edges &list = links.out[v.at];
         for (int i = 0; i < list.size(); ++i) {
             int dest = list[i].slot;
             if (seen[dest]) {
@@ -256,7 +256,7 @@ void Engine::similar(int k, int threshold) {
     out << "rank  A  B  bloom  exact  note\n";
     int rank = 0;
     while (descending.size()) {
-        auto row = descending.pop();
+        PairScore row = descending.pop();
         out << ++rank << "  " << label(row.a) << "  " << label(row.b) << "  " << rounded(row.approx)
             << "%  " << rounded(row.exact) << "%";
         Commit *shared = forkPoint[row.a->doc->slot][row.b->doc->slot];

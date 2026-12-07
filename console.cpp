@@ -114,7 +114,7 @@ void Engine::handleEdit(const Array<Arg> &args) {
 void Engine::dispatch(const Array<Arg> &args) {
     string command = args[0].value;
     const Command *rule = nullptr;
-    for (const auto &item : table) {
+    for (const Command &item : table) {
         if (command == item.name) {
             rule = &item;
             break;
@@ -172,7 +172,7 @@ void Engine::dispatch(const Array<Arg> &args) {
             out << "the bin is empty\n";
         }
         for (int i = 0; i < bin.size(); ++i) {
-            auto &b = bin[i];
+            BinItem &b = bin[i];
             out << b.id << " " << b.node->name << (b.node->doc ? "" : "/") << "  from " << b.from;
             if (!b.node->doc) {
                 int count = 0;
@@ -214,7 +214,7 @@ void Engine::dispatch(const Array<Arg> &args) {
     } else if (command == "related") {
         related(small(firstArg));
     } else if (command == "backlinks") {
-        auto &incoming = links.in[current()->doc->slot];
+        Edges &incoming = links.in[current()->doc->slot];
         for (int i = 0; i < incoming.size(); ++i) {
             out << label(slots[incoming[i].slot]) << "\n";
         }
@@ -230,7 +230,7 @@ void Engine::dispatch(const Array<Arg> &args) {
                 }
                 continue;
             }
-            auto &refs = entry->doc->missing;
+            Refs &refs = entry->doc->missing;
             for (int j = 0; j < refs.size(); ++j) {
                 out << label(entry) << " -> " << refs[j].target
                     << (refs[j].embed ? " (embed)\n" : " (link)\n");
@@ -281,7 +281,7 @@ void Engine::execute(const string &input, bool echo) {
     if (!line.empty() && line.back() == '\r') {
         line.pop_back();
     }
-    auto start = line.find_first_not_of(" \t\r\n");
+    string::size_type start = line.find_first_not_of(" \t\r\n");
     if (start == string::npos || line[start] == '#') {
         return;
     }
@@ -291,7 +291,7 @@ void Engine::execute(const string &input, bool echo) {
     ++tick;
     bool verify = checking;
     try {
-        auto args = split(line);
+        Array<Arg> args = split(line);
         if (args[0].value == "check" || args[0].value == "exit") {
             verify = false;
         }

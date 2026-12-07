@@ -397,7 +397,7 @@ inline Array<string> tokens(const string &s) {
 }
 
 inline string ext(const string &name) {
-    auto dot = name.rfind('.');
+    string::size_type dot = name.rfind('.');
     return dot == string::npos ? "" : name.substr(dot);
 }
 

@@ -93,7 +93,7 @@ string Engine::generated(Word &state, int step) {
     if (action == 10 && !d.staged.size() && !choice->doc->staged.size() && choice != opened) {
         bool pendingEmbed = false;
         for (int i = 0; i < files.size(); ++i) {
-            auto &ops = files[i]->doc->staged;
+            Ring<Op> &ops = files[i]->doc->staged;
             for (int j = 0; j < ops.size(); ++j) {
                 if (ops.get(j).newText.find("{{embed:") != string::npos) {
                     pendingEmbed = true;

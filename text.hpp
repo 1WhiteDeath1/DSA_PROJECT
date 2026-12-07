@@ -175,7 +175,7 @@ public:
     }
 
     Line *find(ID id) const {
-        auto p = byID.find(id);
+        Line **p = byID.find(id);
         return p ? *p : nullptr;
     }
 

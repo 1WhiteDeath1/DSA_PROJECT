@@ -19,13 +19,13 @@ Engine::~Engine() {
 
 Entry *Engine::resolve(const string &path) const {
     string absolute = path.empty() ? "" : (path[0] == '/' ? path : joined(folder->path, path));
-    auto hit = paths.find(absolute);
+    Entry **hit = paths.find(absolute);
     if (hit) {
         return *hit;
     }
     Entry *cursor = !path.empty() && path[0] == '/' ? const_cast<Entry *>(&root) : folder;
     for (string::size_type p = 0; p < path.size();) {
-        auto end = path.find('/', p);
+        string::size_type end = path.find('/', p);
         string part = path.substr(p, end == string::npos ? end : end - p);
         if (!part.empty() && part != ".") {
             if (cursor->doc) {
@@ -35,7 +35,7 @@ Entry *Engine::resolve(const string &path) const {
                 require(cursor != &root, "already at the root");
                 cursor = cursor->parent;
             } else {
-                auto child = paths.find(joined(cursor->path, part));
+                Entry **child = paths.find(joined(cursor->path, part));
                 if (!child) {
                     return nullptr;
                 }
@@ -64,7 +64,7 @@ Entry *Engine::current() const {
 
 Entry *Engine::target(Entry *source, const string &name) const {
     string key = name[0] == '/' ? name : joined(source->parent->path, name);
-    auto p = paths.find(key);
+    Entry **p = paths.find(key);
     return p && (*p)->doc ? *p : nullptr;
 }
 
@@ -112,7 +112,7 @@ void Engine::attach(Entry *parent, Entry *n) {
 }
 
 void Engine::detach(Entry *n) {
-    auto &children = n->parent->children;
+    Array<Entry *> &children = n->parent->children;
     for (int i = 0; i < children.size(); ++i) {
         if (children[i] == n) {
             children.erase(i);
@@ -173,7 +173,7 @@ void Engine::sync(Entry *source, const Refs &refs, Graph &link, Graph &embed) co
     }
     for (int type = 0; type < 2; ++type) {
         Graph &graph = type ? embed : link;
-        auto &outgoing = graph.out[slot];
+        Edges &outgoing = graph.out[slot];
         for (int i = outgoing.size() - 1; i >= 0; --i) {
             int dest = outgoing[i].slot;
             graph.set(slot, dest, totals[type][dest]);

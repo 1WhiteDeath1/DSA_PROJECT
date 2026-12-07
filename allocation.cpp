@@ -28,15 +28,15 @@ static void *acquire(Size bytes, Size alignment) {
     }
     void *block = nullptr;
     while (!(block = malloc(bytes + extra))) {
-        auto handler = get_new_handler();
+        new_handler handler = get_new_handler();
         if (!handler) {
             throw bad_alloc();
         }
         handler();
     }
-    auto start = static_cast<unsigned char *>(block) + sizeof(void *);
+    unsigned char *start = static_cast<unsigned char *>(block) + sizeof(void *);
     Size remainder = reinterpret_cast<Size>(start) % alignment;
-    auto result = start + (remainder ? alignment - remainder : 0);
+    unsigned char *result = start + (remainder ? alignment - remainder : 0);
     ::new (static_cast<void *>(result - sizeof(void *))) void *(block);
     ++made;
     return result;
@@ -46,7 +46,7 @@ static void release(void *p) noexcept {
     if (!p) {
         return;
     }
-    auto header = static_cast<unsigned char *>(p) - sizeof(void *);
+    unsigned char *header = static_cast<unsigned char *>(p) - sizeof(void *);
     free(*reinterpret_cast<void **>(header));
     ++freed;
 }

@@ -12,7 +12,7 @@ void Engine::edit(const string &author, const string &verb, const string &positi
         require(targetName(input), "invalid name \"" + input + "\"");
         Entry *dest = target(n, input);
         if (dest) {
-            auto route = embeds.path(dest->doc->slot, d.slot);
+            Array<int> route = embeds.path(dest->doc->slot, d.slot);
             if (route.size()) {
                 throw string("embed rejected, it would create a cycle") + cycleText(route);
             }
@@ -243,7 +243,7 @@ void Engine::common(Entry *a, Entry *b) {
     require(result.best != nullptr, a->name + " and " + b->name + " share no common ancestor");
     out << "common ancestor: c" << result.best->id << " (depth " << result.best->depth << ")\n";
     for (int i = 0; i < 2; ++i) {
-        auto &unique = result.only[i];
+        Array<Commit *> &unique = result.only[i];
         out << (i ? b : a)->name << " is " << plural(unique.size(), "commit", "commits")
             << " ahead";
         if (unique.size()) {

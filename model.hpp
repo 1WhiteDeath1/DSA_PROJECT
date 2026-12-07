@@ -138,7 +138,7 @@ public:
         Array<MapItem<ID, int>> counts = expected.items();
         for (int k = 0; k < counts.size(); ++k) {
             ID id = counts[k].key;
-            auto p = byID.find(id);
+            Commit **p = byID.find(id);
             invariant(p && (*p)->refs == counts[k].value, "dag-refcount", "c" + num(id));
         }
         invariant(expected.size() == byID.size(), "dag-reachability", "commit registry");
@@ -161,7 +161,7 @@ inline bool targetName(const string &s) {
         return validName(s) && s != ".." && s != ".";
     }
     for (string::size_type pos = 1;;) {
-        auto slash = s.find('/', pos);
+        string::size_type slash = s.find('/', pos);
         string part = s.substr(pos, slash == string::npos ? slash : slash - pos);
         if (!validName(part) || part == "." || part == "..") {
             return false;
@@ -185,8 +185,8 @@ inline Array<Mark> markup(const string &text) {
         if (!embed && text.compare(i, 2, "[[") != 0) {
             continue;
         }
-        auto begin = i + (embed ? 8 : 2);
-        auto end = text.find(embed ? "}}" : "]]", begin);
+        string::size_type begin = i + (embed ? 8 : 2);
+        string::size_type end = text.find(embed ? "}}" : "]]", begin);
         if (end == string::npos) {
             continue;
         }

@@ -73,7 +73,7 @@ void Engine::check() {
                       n->name + " " + ref.target);
         }
         for (int j = 0; j < d.refs.size(); ++j) {
-            auto &ref = d.refs[j];
+            const Ref &ref = d.refs[j];
             int at = refIndex(refsInText, ref.target, ref.embed);
             invariant(at >= 0 && refsInText[at].count == ref.count, "unresolved-or-resolved-count",
                       n->name + " " + ref.target);
