@@ -268,8 +268,11 @@ void Engine::create(const string &name, bool isFolder, Entry *source) {
         d.refs = source->doc->refs;
         d.head = source->doc->head;
         ++d.head->refs;
-        source->doc->text.each(
-            [&](Line *l) { d.text.insert(d.text.size() + 1, l->id, l->text, l->author); });
+        Array<Line *> copied = source->doc->text.lines();
+        for (int i = 0; i < copied.size(); ++i) {
+            Line *l = copied[i];
+            d.text.insert(d.text.size() + 1, l->id, l->text, l->author);
+        }
     }
     Graph oldLink = links, oldEmbed = embeds;
     syncAll();
@@ -285,9 +288,13 @@ void Engine::create(const string &name, bool isFolder, Entry *source) {
         throw;
     }
     if (source) {
-        d.text.each([&](Line *l) {
-            tokens(l->text, [&](const string &t) { index.update(t, {d.file, l->id}, true); });
-        });
+        Array<Line *> lines = d.text.lines();
+        for (int i = 0; i < lines.size(); ++i) {
+            Array<string> words = tokens(lines[i]->text);
+            for (int w = 0; w < words.size(); ++w) {
+                index.update(words[w], {d.file, lines[i]->id}, true);
+            }
+        }
         for (int i = 0; i < 50; ++i) {
             if (slots[i] && i != d.slot) {
                 Commit *ancestor =
@@ -401,7 +408,10 @@ void Engine::emptyBin() {
 
 static ID bytes(Entry *n) {
     ID size = 0;
-    n->doc->text.each([&](Line *l) { size += l->text.size() + 1; });
+    Array<Line *> lines = n->doc->text.lines();
+    for (int i = 0; i < lines.size(); ++i) {
+        size += lines[i]->text.size() + 1;
+    }
     return size;
 }
 
@@ -418,6 +428,24 @@ struct Row {
     int group;
     string key;
     ID value;
+};
+
+struct RowOrder {
+    string key;
+    bool descending;
+
+    bool operator()(const Row &a, const Row &b) const {
+        if (a.group != b.group) {
+            return a.group < b.group;
+        }
+        if (a.group == 1) {
+            return a.key < b.key;
+        }
+        if (key == "size" || key == "modified") {
+            return descending ? a.value > b.value : a.value < b.value;
+        }
+        return descending ? a.key > b.key : a.key < b.key;
+    }
 };
 
 void Engine::list(const string &key, bool descending) {
@@ -438,18 +466,7 @@ void Engine::list(const string &key, bool descending) {
         }
         rows.push(r);
     }
-    stableSort(rows, [&](const Row &a, const Row &b) {
-        if (a.group != b.group) {
-            return a.group < b.group;
-        }
-        if (a.group == 1) {
-            return a.key < b.key;
-        }
-        if (key == "size" || key == "modified") {
-            return descending ? a.value > b.value : a.value < b.value;
-        }
-        return descending ? a.key > b.key : a.key < b.key;
-    });
+    stableSort(rows, RowOrder{key, descending});
     for (int i = 0; i < rows.size(); ++i) {
         Entry *n = rows[i].n;
         out << (n->doc && n->doc->starred ? "* " : "  ") << n->name;

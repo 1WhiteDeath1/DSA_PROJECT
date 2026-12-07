@@ -138,7 +138,9 @@ void Engine::display(Entry *n, int depth, bool active[50], int &blocked) {
     Doc &d = *n->doc;
     active[d.slot] = true;
     int line = 0;
-    d.text.each([&](Line *l) {
+    Array<Line *> lines = d.text.lines();
+    for (int i = 0; i < lines.size(); ++i) {
+        Line *l = lines[i];
         ++line;
         if (!depth) {
             out << line << " ";
@@ -150,23 +152,24 @@ void Engine::display(Entry *n, int depth, bool active[50], int &blocked) {
         }
         out << "[" << l->author << "] " << l->text << "\n";
         if (depth >= 8) {
-            return;
+            continue;
         }
-        markup(l->text, [&](const string &name, bool embed) {
-            if (!embed) {
-                return;
+        Array<Mark> marks = markup(l->text);
+        for (int m = 0; m < marks.size(); ++m) {
+            if (!marks[m].embed) {
+                continue;
             }
-            Entry *child = target(n, name);
+            Entry *child = target(n, marks[m].target);
             if (!child) {
-                return;
+                continue;
             }
             if (active[child->doc->slot]) {
                 out << string(4 * (depth + 1), ' ') << "[embed cycle skipped]\n";
             } else {
                 display(child, depth + 1, active, blocked);
             }
-        });
-    });
+        }
+    }
     active[d.slot] = false;
     if (!depth) {
         out << n->name << " | head c" << d.head->id << " | " << plural(line, "line", "lines")
@@ -178,7 +181,9 @@ void Engine::display(Entry *n, int depth, bool active[50], int &blocked) {
 void Engine::authors() {
     Array<string> order;
     Map<string, int> counts;
-    current()->doc->text.each([&](Line *l) {
+    Array<Line *> lines = current()->doc->text.lines();
+    for (int i = 0; i < lines.size(); ++i) {
+        Line *l = lines[i];
         int *seen = counts.find(l->author);
         if (seen) {
             ++*seen;
@@ -186,7 +191,7 @@ void Engine::authors() {
             counts.put(l->author, 1);
             order.push(l->author);
         }
-    });
+    }
     for (int i = 0; i < order.size(); ++i) {
         out << order[i] << " " << plural(*counts.find(order[i]), "line", "lines") << "\n";
     }
@@ -227,7 +232,10 @@ void Engine::view(const string &id) {
     replay(c, snapshot);
     out << "view " << id << " (read-only, " << plural(snapshot.size(), "line", "lines") << ")\n";
     int pos = 0;
-    snapshot.each([&](Line *l) { out << ++pos << " [" << l->author << "] " << l->text << "\n"; });
+    Array<Line *> lines = snapshot.lines();
+    for (int i = 0; i < lines.size(); ++i) {
+        out << ++pos << " [" << lines[i]->author << "] " << lines[i]->text << "\n";
+    }
 }
 
 void Engine::common(Entry *a, Entry *b) {

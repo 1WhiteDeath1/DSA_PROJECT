@@ -139,11 +139,11 @@ class Text {
         }
     }
 
-    template <class F> static void walk(Line *n, F &visit) {
+    static void collect(Line *n, Array<Line *> &out) {
         if (n) {
-            walk(n->left, visit);
-            visit(n);
-            walk(n->right, visit);
+            collect(n->left, out);
+            out.push(n);
+            collect(n->right, out);
         }
     }
 
@@ -179,8 +179,10 @@ public:
         return p ? *p : nullptr;
     }
 
-    template <class F> void each(F visit) const {
-        walk(root, visit);
+    Array<Line *> lines() const {
+        Array<Line *> out;
+        collect(root, out);
+        return out;
     }
 
     Line *select(int pos) const {

@@ -203,6 +203,11 @@ template <class K, class V> struct MapEntry {
     MapEntry *next;
 };
 
+template <class K, class V> struct MapItem {
+    K key;
+    V value;
+};
+
 template <class K, class V> class Map {
     MapEntry<K, V> **buckets = nullptr;
     int cap = 0, used = 0;
@@ -294,12 +299,14 @@ public:
         }
     }
 
-    template <class F> void each(F visit) const {
+    Array<MapItem<K, V>> items() const {
+        Array<MapItem<K, V>> result;
         for (int i = 0; i < cap; ++i) {
             for (MapEntry<K, V> *p = buckets[i]; p; p = p->next) {
-                visit(p->key, p->value);
+                result.push({p->key, p->value});
             }
         }
+        return result;
     }
 };
 
@@ -372,19 +379,21 @@ inline bool validName(const string &s) {
     return true;
 }
 
-template <class F> void tokens(const string &s, F visit) {
+inline Array<string> tokens(const string &s) {
+    Array<string> words;
     string token;
     for (char c : s) {
         if (alnumASCII(c)) {
             token += c;
         } else if (!token.empty()) {
-            visit(lower(token));
+            words.push(lower(token));
             token.clear();
         }
     }
     if (!token.empty()) {
-        visit(lower(token));
+        words.push(lower(token));
     }
+    return words;
 }
 
 inline string ext(const string &name) {

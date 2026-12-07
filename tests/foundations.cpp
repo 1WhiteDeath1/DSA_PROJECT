@@ -10,6 +10,22 @@ void expect(bool passed, const string &which) {
     }
 }
 
+struct Item {
+    int priority, order;
+};
+
+struct HigherPriority {
+    bool operator()(Item x, Item y) const {
+        return x.priority > y.priority;
+    }
+};
+
+struct Less {
+    bool operator()(int x, int y) const {
+        return x < y;
+    }
+};
+
 void containers() {
     Array<int> a;
     for (int i = 0; i < 257; ++i) {
@@ -53,24 +69,14 @@ void containers() {
     map.erase(32);
     expect(map.size() == 199 && *map.find(16) == 71 && !map.find(32), "overwrite and unlink");
 
-    struct Item {
-        int priority, order;
-    };
-
     Array<Item> items;
     for (int i = 0; i < 20; ++i) {
         items.push({i % 2, i});
     }
-    stableSort(items, [](Item x, Item y) { return x.priority > y.priority; });
+    stableSort(items, HigherPriority());
     for (int i = 0; i < 20; ++i) {
         expect(items[i].order == (i < 10 ? 2 * i + 1 : 2 * (i - 10)), "stable descending order");
     }
-
-    struct Less {
-        bool operator()(int x, int y) const {
-            return x < y;
-        }
-    };
 
     BoundedHeap<int, Less> heap(3);
     int scores[] = {10, 71, 5, 40, 92};
@@ -114,10 +120,12 @@ void trees() {
         index.check();
     }
     int keys = 0;
-    index.scan("w1", true, [&](const string &, const Array<Posting> &p) {
+    Array<IndexHit> hits = index.scan("w1", true);
+    for (int h = 0; h < hits.size(); ++h) {
+        const Array<Posting> &p = *hits[h].list;
         ++keys;
         expect(p.size() == 2 && p[0].file == 1 && p[1].file == 2, "sorted unique postings");
-    });
+    }
     expect(keys == 111, "linked-leaf prefix range");
     index.purge(1);
     for (int i = 0; i < 200; ++i) {
@@ -125,7 +133,7 @@ void trees() {
         index.check();
     }
     keys = 0;
-    index.scan("", true, [&](const string &, const Array<Posting> &) { ++keys; });
+    keys = index.scan("", true).size();
     expect(keys == 0, "empty B+ root");
 }
 

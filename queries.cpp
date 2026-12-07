@@ -1,6 +1,10 @@
 #include "engine.hpp"
 
 namespace {
+int digitOf(Posting row, int field, int shift) {
+    return static_cast<int>(((field ? row.file : row.line) >> shift) & 255u);
+}
+
 void orderPostings(Array<Posting> &rows) {
     if (rows.size() < 2) {
         return;
@@ -9,11 +13,8 @@ void orderPostings(Array<Posting> &rows) {
     for (int field = 0; field < 2; ++field) {
         for (int shift = 0; shift < 64; shift += 8) {
             int starts[256] = {};
-            auto digit = [&](Posting row) {
-                return static_cast<int>(((field ? row.file : row.line) >> shift) & 255u);
-            };
             for (int i = 0; i < rows.size(); ++i) {
-                ++starts[digit(rows[i])];
+                ++starts[digitOf(rows[i], field, shift)];
             }
             int first = 0;
             for (int &count : starts) {
@@ -22,7 +23,7 @@ void orderPostings(Array<Posting> &rows) {
                 first += frequency;
             }
             for (int i = 0; i < rows.size(); ++i) {
-                scratch[starts[digit(rows[i])]++] = rows[i];
+                scratch[starts[digitOf(rows[i], field, shift)]++] = rows[i];
             }
             rows.swap(scratch);
         }
@@ -55,15 +56,30 @@ void Engine::search(string term) {
     }
     int matches = 0, documents = 0;
     ID lastFile = 0;
-    auto print = [&](Posting p) {
+    Array<Posting> gathered;
+    Array<IndexHit> hits = index.scan(term, prefix);
+    for (int h = 0; h < hits.size(); ++h) {
+        const Array<Posting> &list = *hits[h].list;
+        for (int i = 0; i < list.size(); ++i) {
+            gathered.push(list[i]);
+        }
+    }
+    if (prefix) {
+        orderPostings(gathered);
+    }
+    for (int i = 0; i < gathered.size(); ++i) {
+        if (i && !before(gathered[i - 1], gathered[i])) {
+            continue;
+        }
+        Posting p = gathered[i];
         auto hit = byFile.find(p.file);
         if (!hit || !passed[(*hit)->doc->slot]) {
-            return;
+            continue;
         }
         Entry *entry = *hit;
         Line *line = entry->doc->text.find(p.line);
         if (!line) {
-            return;
+            continue;
         }
         if (lastFile != p.file) {
             lastFile = p.file;
@@ -72,24 +88,6 @@ void Engine::search(string term) {
         ++matches;
         out << label(entry) << ":" << Text::rank(line) << " [" << line->author << "] " << line->text
             << "\n";
-    };
-    Array<Posting> gathered;
-    index.scan(term, prefix, [&](const string &, const Array<Posting> &list) {
-        for (int i = 0; i < list.size(); ++i) {
-            if (prefix) {
-                gathered.push(list[i]);
-            } else {
-                print(list[i]);
-            }
-        }
-    });
-    if (prefix) {
-        orderPostings(gathered);
-        for (int i = 0; i < gathered.size(); ++i) {
-            if (!i || before(gathered[i - 1], gathered[i])) {
-                print(gathered[i]);
-            }
-        }
     }
     if (!matches) {
         out << "no matches\n";
@@ -146,8 +144,11 @@ struct Shingles {
 
     void build(Entry *n) {
         string first, second;
-        n->doc->text.each([&](Line *l) {
-            tokens(l->text, [&](const string &third) {
+        Array<Line *> lines = n->doc->text.lines();
+        for (int l = 0; l < lines.size(); ++l) {
+            Array<string> lineWords = tokens(lines[l]->text);
+            for (int w = 0; w < lineWords.size(); ++w) {
+                const string &third = lineWords[w];
                 if (!first.empty()) {
                     string key = first + " " + second + " " + third;
                     if (!exact.find(key)) {
@@ -157,8 +158,8 @@ struct Shingles {
                 }
                 first = second;
                 second = third;
-            });
-        });
+            }
+        }
         if (!words.size()) {
             return;
         }

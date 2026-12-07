@@ -33,6 +33,11 @@ inline void post(Array<Posting> &list, Posting p, bool add) {
     }
 }
 
+struct IndexHit {
+    string key;
+    const Array<Posting> *list;
+};
+
 const int bplusOrder = 3;
 
 struct IndexNode {
@@ -254,7 +259,8 @@ public:
         }
     }
 
-    template <class F> void scan(const string &term, bool prefix, F visit) const {
+    Array<IndexHit> scan(const string &term, bool prefix) const {
+        Array<IndexHit> hits;
         IndexNode *node = root;
         while (!node->leaf) {
             node = node->child[branch(node, term)];
@@ -264,29 +270,32 @@ public:
             for (; i < node->entryCount; ++i) {
                 const string &key = node->keys[i];
                 if (prefix ? key.compare(0, term.size(), term) != 0 : key != term) {
-                    return;
+                    return hits;
                 }
-                visit(key, node->lists[i]);
+                hits.push({key, &node->lists[i]});
                 if (!prefix) {
-                    return;
+                    return hits;
                 }
             }
             node = node->next;
             i = 0;
         }
+        return hits;
     }
 
     void purge(ID file) {
         Array<string> keys;
         Array<Posting> rows;
-        scan("", true, [&](const string &key, const Array<Posting> &list) {
+        Array<IndexHit> hits = scan("", true);
+        for (int h = 0; h < hits.size(); ++h) {
+            const Array<Posting> &list = *hits[h].list;
             for (int i = 0; i < list.size(); ++i) {
                 if (list[i].file == file) {
-                    keys.push(key);
+                    keys.push(hits[h].key);
                     rows.push(list[i]);
                 }
             }
-        });
+        }
         for (int i = 0; i < keys.size(); ++i) {
             update(keys[i], rows[i], false);
         }

@@ -61,6 +61,12 @@ public:
     }
 };
 
+struct Alphabetical {
+    bool operator()(const string &a, const string &b) const {
+        return a < b;
+    }
+};
+
 class Blocklist {
     Map<string, bool> exact;
     Filter filter{1024, 3, true};
@@ -87,29 +93,34 @@ public:
 
     bool scan(const string &text, int line, ostream *warnings, bool record) {
         bool hit = false;
-        tokens(text, [&](const string &key) {
+        Array<string> words = tokens(text);
+        for (int i = 0; i < words.size(); ++i) {
+            const string &key = words[i];
             if (!filter.probe(key)) {
                 if (record) {
                     ++avoided;
                 }
-                return;
+                continue;
             }
             if (!has(key)) {
-                return;
+                continue;
             }
             hit = true;
             if (warnings) {
                 *warnings << "warning: line " << line << " contains blocked word \"" << key
                           << "\"\n";
             }
-        });
+        }
         return hit;
     }
 
     void print(ostream &out) const {
         Array<string> words;
-        exact.each([&](const string &key, bool) { words.push(key); });
-        stableSort(words, [](const string &a, const string &b) { return a < b; });
+        Array<MapItem<string, bool>> entries = exact.items();
+        for (int i = 0; i < entries.size(); ++i) {
+            words.push(entries[i].key);
+        }
+        stableSort(words, Alphabetical());
         for (int i = 0; i < words.size(); ++i) {
             out << words[i] << "\n";
         }
@@ -118,9 +129,11 @@ public:
 
     void check() {
         filter.check();
-        exact.each([&](const string &key, bool yes) {
-            invariant(yes && filter.probe(key), "block-filter", key);
-        });
+        Array<MapItem<string, bool>> entries = exact.items();
+        for (int i = 0; i < entries.size(); ++i) {
+            invariant(entries[i].value && filter.probe(entries[i].key), "block-filter",
+                      entries[i].key);
+        }
     }
 };
 

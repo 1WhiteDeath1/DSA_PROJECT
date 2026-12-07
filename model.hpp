@@ -67,7 +67,10 @@ public:
         if (staged) {
             c->ops.swap(*staged);
             for (int i = 0; i < c->ops.size(); ++i) {
-                tokens(c->ops.get(i).newText, [&](const string &t) { c->bloom.probe(t, 1); });
+                Array<string> words = tokens(c->ops.get(i).newText);
+                for (int w = 0; w < words.size(); ++w) {
+                    c->bloom.probe(words[w], 1);
+                }
             }
         }
         byID.put(c->id, c);
@@ -115,7 +118,9 @@ public:
     }
 
     void check(Map<ID, int> &expected) const {
-        byID.each([&](ID, Commit *c) {
+        Array<MapItem<ID, Commit *>> commits = byID.items();
+        for (int k = 0; k < commits.size(); ++k) {
+            Commit *c = commits[k].value;
             int depth = -1;
             for (Commit *p : c->parent) {
                 if (p) {
@@ -129,11 +134,13 @@ public:
                 }
             }
             invariant(c->depth == depth + 1, "dag-depth", "c" + num(c->id));
-        });
-        expected.each([&](ID id, int refs) {
+        }
+        Array<MapItem<ID, int>> counts = expected.items();
+        for (int k = 0; k < counts.size(); ++k) {
+            ID id = counts[k].key;
             auto p = byID.find(id);
-            invariant(p && (*p)->refs == refs, "dag-refcount", "c" + num(id));
-        });
+            invariant(p && (*p)->refs == counts[k].value, "dag-refcount", "c" + num(id));
+        }
         invariant(expected.size() == byID.size(), "dag-reachability", "commit registry");
     }
 };
@@ -166,7 +173,13 @@ inline bool targetName(const string &s) {
     }
 }
 
-template <class F> void markup(const string &text, F visit) {
+struct Mark {
+    string target;
+    bool embed;
+};
+
+inline Array<Mark> markup(const string &text) {
+    Array<Mark> marks;
     for (string::size_type i = 0; i < text.size(); ++i) {
         bool embed = text.compare(i, 8, "{{embed:") == 0;
         if (!embed && text.compare(i, 2, "[[") != 0) {
@@ -181,9 +194,10 @@ template <class F> void markup(const string &text, F visit) {
         if (!targetName(target)) {
             continue;
         }
-        visit(target, embed);
+        marks.push({target, embed});
         i = end + 1;
     }
+    return marks;
 }
 
 inline int refIndex(const Refs &refs, const string &target, bool embed) {
@@ -209,8 +223,14 @@ inline void alter(Refs &refs, const string &target, bool embed, int delta) {
 
 inline Refs referenceDelta(const Op &op) {
     Refs delta;
-    markup(op.oldText, [&](const string &s, bool e) { alter(delta, s, e, -1); });
-    markup(op.newText, [&](const string &s, bool e) { alter(delta, s, e, 1); });
+    Array<Mark> before = markup(op.oldText);
+    for (int i = 0; i < before.size(); ++i) {
+        alter(delta, before[i].target, before[i].embed, -1);
+    }
+    Array<Mark> after = markup(op.newText);
+    for (int i = 0; i < after.size(); ++i) {
+        alter(delta, after[i].target, after[i].embed, 1);
+    }
     return delta;
 }
 
@@ -326,14 +346,19 @@ struct Graph {
 
 inline void indexOp(Index &index, ID file, const Op &op) {
     Map<string, int> flags;
-    tokens(op.oldText, [&](const string &key) { flags.put(key, 1); });
-    tokens(op.newText, [&](const string &key) {
-        int *bits = flags.find(key);
-        flags.put(key, (bits ? *bits : 0) | 2);
-    });
-    flags.each([&](const string &key, int bits) {
-        if (bits != 3) {
-            index.update(key, {file, op.id}, bits == 2);
+    Array<string> oldWords = tokens(op.oldText);
+    for (int i = 0; i < oldWords.size(); ++i) {
+        flags.put(oldWords[i], 1);
+    }
+    Array<string> newWords = tokens(op.newText);
+    for (int i = 0; i < newWords.size(); ++i) {
+        int *bits = flags.find(newWords[i]);
+        flags.put(newWords[i], (bits ? *bits : 0) | 2);
+    }
+    Array<MapItem<string, int>> words = flags.items();
+    for (int i = 0; i < words.size(); ++i) {
+        if (words[i].value != 3) {
+            index.update(words[i].key, {file, op.id}, words[i].value == 2);
         }
-    });
+    }
 }

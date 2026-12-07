@@ -42,12 +42,19 @@ void Engine::check() {
         replay(d.head, saved);
         Refs refsInText;
         Refs missingInText;
-        saved.each([&](Line *l) {
-            tokens(l->text, [&](const string &token) {
+        Array<Line *> savedLines = saved.lines();
+        for (int k = 0; k < savedLines.size(); ++k) {
+            Line *l = savedLines[k];
+            Array<string> words = tokens(l->text);
+            for (int w = 0; w < words.size(); ++w) {
+                const string &token = words[w];
                 invariant(d.head->bloom.probe(token), "head-bloom", n->name + " " + token);
                 expectedPostings.put(keyFor(d.file, l->id, token), true);
-            });
-            markup(l->text, [&](const string &name, bool embed) {
+            }
+            Array<Mark> marks = markup(l->text);
+            for (int m = 0; m < marks.size(); ++m) {
+                const string &name = marks[m].target;
+                bool embed = marks[m].embed;
                 alter(refsInText, name, embed, 1);
                 Entry *dest = n->live ? target(n, name) : nullptr;
                 if (dest) {
@@ -55,8 +62,8 @@ void Engine::check() {
                 } else if (n->live) {
                     alter(missingInText, name, embed, 1);
                 }
-            });
-        });
+            }
+        }
         invariant(refsInText.size() == d.refs.size(), "saved-references", n->name);
         invariant(missingInText.size() == d.missing.size(), "unresolved-size", n->name);
         for (int j = 0; j < d.missing.size(); ++j) {
@@ -76,21 +83,25 @@ void Engine::check() {
         }
         invariant(saved.size() == d.text.size(), "working-line-count", n->name);
         int pos = 0;
-        saved.each([&](Line *l) {
+        Array<Line *> replayed = saved.lines();
+        for (int k = 0; k < replayed.size(); ++k) {
+            Line *l = replayed[k];
             Line *actual = d.text.select(++pos);
             invariant(actual && actual->id == l->id && actual->author == l->author &&
                           actual->text == l->text,
                       "working-replay", n->name);
-        });
+        }
     }
     history.check(heads);
-    index.scan("", true, [&](const string &key, const Array<Posting> &list) {
+    Array<IndexHit> hits = index.scan("", true);
+    for (int h = 0; h < hits.size(); ++h) {
+        const Array<Posting> &list = *hits[h].list;
         for (int i = 0; i < list.size(); ++i) {
-            string posting = keyFor(list[i].file, list[i].line, key);
+            string posting = keyFor(list[i].file, list[i].line, hits[h].key);
             invariant(expectedPostings.find(posting) != nullptr, "unexpected-posting", posting);
             expectedPostings.erase(posting);
         }
-    });
+    }
     invariant(!expectedPostings.size(), "missing-postings", num(expectedPostings.size()));
     for (int i = 0; i < 50; ++i) {
         string name = slots[i] ? slots[i]->name : num(i);
