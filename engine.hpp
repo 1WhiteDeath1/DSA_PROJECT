@@ -68,7 +68,7 @@ class Engine {
     string generated(Word &state, int step);
 
 public:
-    explicit Engine(ostream &stream);
+    Engine(ostream &stream);
     ~Engine();
 
     bool done() const {

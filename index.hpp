@@ -45,7 +45,7 @@ struct IndexNode {
     IndexNode *child[bplusOrder + 1] = {};
     IndexNode *next = nullptr;
 
-    explicit IndexNode(bool isLeaf) : leaf(isLeaf) {}
+    IndexNode(bool isLeaf) : leaf(isLeaf) {}
 };
 
 class Index {

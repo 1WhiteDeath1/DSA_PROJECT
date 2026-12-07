@@ -8,7 +8,7 @@ class Filter {
     bool counting;
 
 public:
-    explicit Filter(int positions = 32768, int hashes = 3, bool counts = false)
+    Filter(int positions = 32768, int hashes = 3, bool counts = false)
         : m(positions), k(hashes), counting(counts) {
         int bytes = counts ? m : (m / 8 + (m % 8 != 0));
         for (int i = 0; i < bytes; ++i) {
@@ -202,7 +202,7 @@ template <class T, class Less> class BoundedHeap {
     }
 
 public:
-    explicit BoundedHeap(int n) : limit(n) {}
+    BoundedHeap(int n) : limit(n) {}
 
     int size() const {
         return items.size();
