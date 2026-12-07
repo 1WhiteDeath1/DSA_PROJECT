@@ -1,5 +1,4 @@
-#ifndef PAPERTRAIL_INDEX_HPP
-#define PAPERTRAIL_INDEX_HPP
+#pragma once
 #include "core.hpp"
 
 struct Posting {
@@ -300,4 +299,3 @@ public:
         invariant(last && !last->next, "bplus-last-leaf", "unexpected successor");
     }
 };
-#endif

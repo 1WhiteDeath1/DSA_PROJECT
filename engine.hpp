@@ -1,5 +1,4 @@
-#ifndef PAPERTRAIL_ENGINE_HPP
-#define PAPERTRAIL_ENGINE_HPP
+#pragma once
 #include "model.hpp"
 
 struct Arg {
@@ -80,4 +79,3 @@ public:
     void script(const string &filename);
     void finish();
 };
-#endif

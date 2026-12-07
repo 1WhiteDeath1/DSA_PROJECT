@@ -1,5 +1,4 @@
-#ifndef PAPERTRAIL_FILTERS_HPP
-#define PAPERTRAIL_FILTERS_HPP
+#pragma once
 #include "core.hpp"
 
 class Filter {
@@ -234,4 +233,3 @@ public:
         return result;
     }
 };
-#endif

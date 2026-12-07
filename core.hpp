@@ -1,5 +1,4 @@
-#ifndef PAPERTRAIL_CORE_HPP
-#define PAPERTRAIL_CORE_HPP
+#pragma once
 #include <iostream>
 #include <string>
 using namespace std;
@@ -414,4 +413,3 @@ inline int small(const string &s) {
 inline string plural(ID n, const string &singular, const string &many) {
     return num(n) + " " + (n == 1 ? singular : many);
 }
-#endif

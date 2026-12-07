@@ -1,5 +1,4 @@
-#ifndef PAPERTRAIL_MODEL_HPP
-#define PAPERTRAIL_MODEL_HPP
+#pragma once
 #include "text.hpp"
 #include "filters.hpp"
 #include "index.hpp"
@@ -338,4 +337,3 @@ inline void indexOp(Index &index, ID file, const Op &op) {
         }
     });
 }
-#endif

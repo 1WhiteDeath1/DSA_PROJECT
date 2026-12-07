@@ -1,5 +1,4 @@
-#ifndef PAPERTRAIL_TEXT_HPP
-#define PAPERTRAIL_TEXT_HPP
+#pragma once
 #include "core.hpp"
 
 struct Line {
@@ -249,4 +248,3 @@ public:
         invariant(byID.size() == size(), "line-map-size", name);
     }
 };
-#endif
