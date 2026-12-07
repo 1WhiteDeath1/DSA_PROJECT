@@ -3,7 +3,7 @@
 #include "filters.hpp"
 #include "index.hpp"
 
-struct Commit {
+struct Commit : Tracked {
     ID id = 0, tick = 0, stampA = 0, stampB = 0;
     int depth = 0, refs = 0;
     Commit *parent[2] = {};
@@ -234,7 +234,7 @@ inline Refs referenceDelta(const Op &op) {
     return delta;
 }
 
-struct Doc {
+struct Doc : Tracked {
     ID file = 0, modified = 0;
     int slot = -1;
     bool starred = false;
@@ -245,7 +245,7 @@ struct Doc {
     Refs missing;
 };
 
-struct Entry {
+struct Entry : Tracked {
     string name, path;
     Entry *parent = nullptr;
     Array<Entry *> children;

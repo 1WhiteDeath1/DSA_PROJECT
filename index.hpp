@@ -40,7 +40,7 @@ struct IndexHit {
 
 const int bplusOrder = 3;
 
-struct IndexNode {
+struct IndexNode : Tracked {
     bool leaf;
     int entryCount = 0;
     string keys[bplusOrder];

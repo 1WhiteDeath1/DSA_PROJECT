@@ -1,7 +1,7 @@
 #pragma once
 #include "core.hpp"
 
-struct Line {
+struct Line : Tracked {
     ID id;
     string text, author;
     Line *left = nullptr;

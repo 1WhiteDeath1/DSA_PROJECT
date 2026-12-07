@@ -1,7 +1,7 @@
 #pragma once
 #include "core.hpp"
 
-class Filter {
+class Filter : public Tracked {
     Array<unsigned char> data;
     int m, k;
     bool counting;

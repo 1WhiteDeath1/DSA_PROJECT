@@ -23,6 +23,34 @@ inline void invariant(bool ok, const char *name, const string &detail) {
     }
 }
 
+void noteMade();
+void noteFreed();
+void *trackedAcquire(size_t bytes);
+void trackedRelease(void *p);
+
+struct Tracked {
+    static void *operator new(size_t bytes) {
+        return trackedAcquire(bytes);
+    }
+
+    static void operator delete(void *p) {
+        trackedRelease(p);
+    }
+};
+
+template <class T> T *newArray(int n) {
+    T *items = new T[n]();
+    noteMade();
+    return items;
+}
+
+template <class T> void deleteArray(T *items) {
+    if (items) {
+        delete[] items;
+        noteFreed();
+    }
+}
+
 template <class T> void swapValues(T &a, T &b) {
     T temp = a;
     a = b;
@@ -49,7 +77,7 @@ public:
     }
 
     ~Array() {
-        delete[] data;
+        deleteArray(data);
     }
 
     void swap(Array &other) {
@@ -73,11 +101,11 @@ public:
     void push(T value) {
         if (used == capacity) {
             int next = capacity ? capacity * 2 : 4;
-            T *fresh = new T[next]();
+            T *fresh = newArray<T>(next);
             for (int i = 0; i < used; ++i) {
                 fresh[i] = data[i];
             }
-            delete[] data;
+            deleteArray(data);
             data = fresh;
             capacity = next;
         }
@@ -133,7 +161,7 @@ public:
     Ring &operator=(const Ring &) = delete;
 
     ~Ring() {
-        delete[] slots;
+        deleteArray(slots);
     }
 
     int size() const {
@@ -154,11 +182,11 @@ public:
     void push(const T &value) {
         if (count == cap) {
             int next = cap ? cap * 2 : 4;
-            T *fresh = new T[next]();
+            T *fresh = newArray<T>(next);
             for (int i = 0; i < count; ++i) {
                 fresh[i] = get(i);
             }
-            delete[] slots;
+            deleteArray(slots);
             slots = fresh;
             cap = next;
             front = 0;
@@ -197,7 +225,7 @@ inline Word secondHash(const string &key) {
     return h | 1u;
 }
 
-template <class K, class V> struct MapEntry {
+template <class K, class V> struct MapEntry : Tracked {
     K key;
     V value;
     MapEntry *next;
@@ -225,7 +253,7 @@ template <class K, class V> class Map {
         MapEntry<K, V> **old = buckets;
         int oldCap = cap;
         cap = cap ? cap * 2 : 8;
-        buckets = new MapEntry<K, V> *[cap]();
+        buckets = newArray<MapEntry<K, V> *>(cap);
         for (int i = 0; i < oldCap; ++i) {
             MapEntry<K, V> *p = old[i];
             while (p) {
@@ -234,7 +262,7 @@ template <class K, class V> class Map {
                 p = next;
             }
         }
-        delete[] old;
+        deleteArray(old);
     }
 
 public:
@@ -251,7 +279,7 @@ public:
                 p = next;
             }
         }
-        delete[] buckets;
+        deleteArray(buckets);
     }
 
     int size() const {
@@ -277,7 +305,11 @@ public:
         if (!cap) {
             grow();
         }
-        append(new MapEntry<K, V>{key, value, nullptr});
+        MapEntry<K, V> *entry = new MapEntry<K, V>;
+        entry->key = key;
+        entry->value = value;
+        entry->next = nullptr;
+        append(entry);
         if (++used > cap - cap / 4) {
             grow();
         }
