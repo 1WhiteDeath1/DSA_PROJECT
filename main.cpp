@@ -3,6 +3,12 @@
 unsigned long long allocationsMade();
 unsigned long long allocationsFreed();
 
+class Sink : public streambuf {
+    int_type overflow(int_type c) override {
+        return traits_type::not_eof(c);
+    }
+};
+
 static void prepareStreams() {
     filebuf fileBuffer;
     fileBuffer.pubimbue(fileBuffer.getloc());
@@ -10,11 +16,7 @@ static void prepareStreams() {
     reader.widen('\n');
     cin.widen('\n');
 
-    class Sink : public streambuf {
-        int_type overflow(int_type c) override {
-            return traits_type::not_eof(c);
-        }
-    } sink;
+    Sink sink;
 
     ostream formatted(&sink);
     formatted << 0 << ID(0) << endl;

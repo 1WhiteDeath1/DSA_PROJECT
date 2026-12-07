@@ -278,6 +278,10 @@ inline void setEdge(Edges &edges, int slot, int count) {
     }
 }
 
+struct Frame {
+    int at, next;
+};
+
 struct Graph {
     Edges out[50], in[50];
 
@@ -287,10 +291,6 @@ struct Graph {
     }
 
     Array<int> path(int start, int goal) const {
-        struct Frame {
-            int at, next;
-        };
-
         Stack<Frame> stack;
         int parent[50];
         for (int &p : parent) {

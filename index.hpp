@@ -34,24 +34,26 @@ inline void post(Array<Posting> &list, Posting p, bool add) {
     }
 }
 
+const int bplusOrder = 3;
+
+struct IndexNode {
+    bool leaf;
+    int entryCount = 0;
+    string keys[bplusOrder];
+    string low;
+    Array<Posting> lists[bplusOrder];
+    IndexNode *child[bplusOrder + 1] = {};
+    IndexNode *next = nullptr;
+
+    explicit IndexNode(bool isLeaf) : leaf(isLeaf) {}
+};
+
 class Index {
-    static const int order = 3;
+    static const int order = bplusOrder;
 
-    struct Node {
-        bool leaf;
-        int entryCount = 0;
-        string keys[order];
-        string low;
-        Array<Posting> lists[order];
-        Node *child[order + 1] = {};
-        Node *next = nullptr;
+    IndexNode *root = new IndexNode(true);
 
-        explicit Node(bool isLeaf) : leaf(isLeaf) {}
-    };
-
-    Node *root = new Node(true);
-
-    static void fix(Node *node) {
+    static void fix(IndexNode *node) {
         if (node->leaf) {
             node->low = node->entryCount ? node->keys[0] : "";
             return;
@@ -62,7 +64,7 @@ class Index {
         }
     }
 
-    static int branch(Node *node, const string &key) {
+    static int branch(IndexNode *node, const string &key) {
         int i = 0;
         while (i + 1 < node->entryCount && key >= node->keys[i]) {
             ++i;
@@ -70,7 +72,7 @@ class Index {
         return i;
     }
 
-    static int lowerBound(Node *node, const string &key) {
+    static int lowerBound(IndexNode *node, const string &key) {
         int i = 0;
         while (i < node->entryCount && node->keys[i] < key) {
             ++i;
@@ -78,7 +80,7 @@ class Index {
         return i;
     }
 
-    static void moveSlot(Node *dst, int i, Node *src, int j) {
+    static void moveSlot(IndexNode *dst, int i, IndexNode *src, int j) {
         if (src->leaf) {
             dst->keys[i] = src->keys[j];
             dst->lists[i].swap(src->lists[j]);
@@ -87,14 +89,14 @@ class Index {
         }
     }
 
-    static void gap(Node *node, int i) {
+    static void gap(IndexNode *node, int i) {
         for (int j = node->entryCount; j > i; --j) {
             moveSlot(node, j, node, j - 1);
         }
         ++node->entryCount;
     }
 
-    static void closeGap(Node *node, int i) {
+    static void closeGap(IndexNode *node, int i) {
         for (int j = i + 1; j < node->entryCount; ++j) {
             moveSlot(node, j - 1, node, j);
         }
@@ -102,7 +104,7 @@ class Index {
         fix(node);
     }
 
-    static Node *add(Node *node, const string &key, Posting p) {
+    static IndexNode *add(IndexNode *node, const string &key, Posting p) {
         if (node->leaf) {
             int i = lowerBound(node, key);
             if (i == node->entryCount || node->keys[i] != key) {
@@ -112,7 +114,7 @@ class Index {
             post(node->lists[i], p, true);
         } else {
             int i = branch(node, key);
-            Node *sibling = add(node->child[i], key, p);
+            IndexNode *sibling = add(node->child[i], key, p);
             if (sibling) {
                 gap(node, i + 1);
                 node->child[i + 1] = sibling;
@@ -123,7 +125,7 @@ class Index {
         if (node->entryCount <= maximum) {
             return nullptr;
         }
-        Node *right = new Node(node->leaf);
+        IndexNode *right = new IndexNode(node->leaf);
         int cut = node->entryCount / 2;
         for (int i = cut; i < node->entryCount; ++i) {
             moveSlot(right, right->entryCount++, node, i);
@@ -138,14 +140,14 @@ class Index {
         return right;
     }
 
-    static void repair(Node *parent, int i) {
-        Node *node = parent->child[i];
+    static void repair(IndexNode *parent, int i) {
+        IndexNode *node = parent->child[i];
         int minimum = node->leaf ? 1 : 2;
         if (node->entryCount >= minimum) {
             return;
         }
-        Node *left = i ? parent->child[i - 1] : nullptr;
-        Node *right = i + 1 < parent->entryCount ? parent->child[i + 1] : nullptr;
+        IndexNode *left = i ? parent->child[i - 1] : nullptr;
+        IndexNode *right = i + 1 < parent->entryCount ? parent->child[i + 1] : nullptr;
         if (left && left->entryCount > minimum) {
             gap(node, 0);
             moveSlot(node, 0, left, --left->entryCount);
@@ -156,8 +158,8 @@ class Index {
             closeGap(right, 0);
             fix(node);
         } else {
-            Node *dst = left ? left : node;
-            Node *src = left ? node : right;
+            IndexNode *dst = left ? left : node;
+            IndexNode *src = left ? node : right;
             for (int j = 0; j < src->entryCount; ++j) {
                 moveSlot(dst, dst->entryCount++, src, j);
             }
@@ -170,7 +172,7 @@ class Index {
         }
     }
 
-    static void remove(Node *node, const string &key, Posting p) {
+    static void remove(IndexNode *node, const string &key, Posting p) {
         if (node->leaf) {
             int i = lowerBound(node, key);
             if (i < node->entryCount && node->keys[i] == key) {
@@ -187,7 +189,7 @@ class Index {
         fix(node);
     }
 
-    static void destroy(Node *node) {
+    static void destroy(IndexNode *node) {
         if (!node->leaf) {
             for (int i = 0; i < node->entryCount; ++i) {
                 destroy(node->child[i]);
@@ -196,7 +198,7 @@ class Index {
         delete node;
     }
 
-    static void verify(Node *node, bool top, int depth, int &leafDepth, Node *&last) {
+    static void verify(IndexNode *node, bool top, int depth, int &leafDepth, IndexNode *&last) {
         int minimum = top ? (node->leaf ? 0 : 2) : (node->leaf ? 1 : 2);
         invariant(node->entryCount >= minimum && node->entryCount <= (node->leaf ? order - 1 : order), "bplus-fill", node->low);
         if (node->leaf) {
@@ -234,9 +236,9 @@ public:
 
     void update(const string &key, Posting p, bool adding) {
         if (adding) {
-            Node *right = add(root, key, p);
+            IndexNode *right = add(root, key, p);
             if (right) {
-                Node *fresh = new Node(false);
+                IndexNode *fresh = new IndexNode(false);
                 fresh->entryCount = 2;
                 fresh->child[0] = root;
                 fresh->child[1] = right;
@@ -246,7 +248,7 @@ public:
         } else {
             remove(root, key, p);
             if (!root->leaf && root->entryCount == 1) {
-                Node *old = root;
+                IndexNode *old = root;
                 root = old->child[0];
                 delete old;
             }
@@ -254,7 +256,7 @@ public:
     }
 
     template <class F> void scan(const string &term, bool prefix, F visit) const {
-        Node *node = root;
+        IndexNode *node = root;
         while (!node->leaf) {
             node = node->child[branch(node, term)];
         }
@@ -292,7 +294,7 @@ public:
     }
 
     void check() const {
-        Node *last = nullptr;
+        IndexNode *last = nullptr;
         int d = -1;
         verify(root, true, 0, d, last);
         invariant(last && !last->next, "bplus-last-leaf", "unexpected successor");

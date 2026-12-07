@@ -413,14 +413,14 @@ void Engine::properties(Entry *n) {
         << "\nstarred: " << (d.starred ? "yes" : "no") << "\n";
 }
 
-void Engine::list(const string &key, bool descending) {
-    struct Row {
-        Entry *n;
-        int group;
-        string key;
-        ID value;
-    };
+struct Row {
+    Entry *n;
+    int group;
+    string key;
+    ID value;
+};
 
+void Engine::list(const string &key, bool descending) {
     Array<Row> rows;
     for (int i = 0; i < folder->children.size(); ++i) {
         Entry *n = folder->children[i];

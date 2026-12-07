@@ -198,18 +198,18 @@ inline Word secondHash(const string &key) {
     return h | 1u;
 }
 
-template <class K, class V> class Map {
-    struct Entry {
-        K key;
-        V value;
-        Entry *next;
-    };
+template <class K, class V> struct MapEntry {
+    K key;
+    V value;
+    MapEntry *next;
+};
 
-    Entry **buckets = nullptr;
+template <class K, class V> class Map {
+    MapEntry<K, V> **buckets = nullptr;
     int cap = 0, used = 0;
 
-    void append(Entry *e) {
-        Entry **link = &buckets[hashKey(e->key) % cap];
+    void append(MapEntry<K, V> *e) {
+        MapEntry<K, V> **link = &buckets[hashKey(e->key) % cap];
         while (*link) {
             link = &(*link)->next;
         }
@@ -218,14 +218,14 @@ template <class K, class V> class Map {
     }
 
     void grow() {
-        Entry **old = buckets;
+        MapEntry<K, V> **old = buckets;
         int oldCap = cap;
         cap = cap ? cap * 2 : 8;
-        buckets = new Entry *[cap]();
+        buckets = new MapEntry<K, V> *[cap]();
         for (int i = 0; i < oldCap; ++i) {
-            Entry *p = old[i];
+            MapEntry<K, V> *p = old[i];
             while (p) {
-                Entry *next = p->next;
+                MapEntry<K, V> *next = p->next;
                 append(p);
                 p = next;
             }
@@ -240,9 +240,9 @@ public:
 
     ~Map() {
         for (int i = 0; i < cap; ++i) {
-            Entry *p = buckets[i];
+            MapEntry<K, V> *p = buckets[i];
             while (p) {
-                Entry *next = p->next;
+                MapEntry<K, V> *next = p->next;
                 delete p;
                 p = next;
             }
@@ -258,7 +258,7 @@ public:
         if (!cap) {
             return nullptr;
         }
-        Entry *p = buckets[hashKey(key) % cap];
+        MapEntry<K, V> *p = buckets[hashKey(key) % cap];
         while (p && p->key != key) {
             p = p->next;
         }
@@ -273,7 +273,7 @@ public:
         if (!cap) {
             grow();
         }
-        append(new Entry{key, value, nullptr});
+        append(new MapEntry<K, V>{key, value, nullptr});
         if (++used > cap - cap / 4) {
             grow();
         }
@@ -283,12 +283,12 @@ public:
         if (!cap) {
             return;
         }
-        Entry **link = &buckets[hashKey(key) % cap];
+        MapEntry<K, V> **link = &buckets[hashKey(key) % cap];
         while (*link && (*link)->key != key) {
             link = &(*link)->next;
         }
         if (*link) {
-            Entry *old = *link;
+            MapEntry<K, V> *old = *link;
             *link = old->next;
             delete old;
             --used;
@@ -297,7 +297,7 @@ public:
 
     template <class F> void each(F visit) const {
         for (int i = 0; i < cap; ++i) {
-            for (Entry *p = buckets[i]; p; p = p->next) {
+            for (MapEntry<K, V> *p = buckets[i]; p; p = p->next) {
                 visit(p->key, p->value);
             }
         }

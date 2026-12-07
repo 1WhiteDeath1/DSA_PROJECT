@@ -105,13 +105,13 @@ void Engine::search(string term) {
     out << ")\n";
 }
 
+struct Visit {
+    int at, distance;
+};
+
 void Engine::related(int hops) {
     int start = current()->doc->slot;
     bool seen[50] = {};
-
-    struct Visit {
-        int at, distance;
-    };
 
     Ring<Visit> queue;
     queue.push({start, 0});
